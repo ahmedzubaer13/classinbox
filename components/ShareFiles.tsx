@@ -37,7 +37,7 @@ export default function ShareFiles({ sessionId, shareToken }: { sessionId: strin
     if (!res.ok) throw new Error(init.error);
     const origin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin;
     await new Promise<void>((resolve, reject) => new tus.Upload(file, {
-      endpoint: `${origin}/storage/v1/upload/resumable`,
+      endpoint: `${origin}/storage/v1/upload/resumable/sign`,
       headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, "x-signature": init.signedToken },
       metadata: { bucketName: init.bucket, objectName: init.path, contentType: file.type || "application/octet-stream" },
       chunkSize: 6 * 1024 * 1024, uploadDataDuringCreation: true, storeFingerprintForResuming: false,

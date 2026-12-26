@@ -145,8 +145,8 @@ async function uploadResumableWithProgress(
   if (!firstHeartbeat.ok) throw new Error("This session has expired. Please ask your teacher for a new QR code.");
 
   const endpoints = [...new Set([
-    `${storageOrigin}/storage/v1/upload/resumable`,
-    `${projectOrigin}/storage/v1/upload/resumable`,
+    `${storageOrigin}/storage/v1/upload/resumable/sign`,
+    `${projectOrigin}/storage/v1/upload/resumable/sign`,
   ])];
 
   return new Promise<void>((resolve, reject) => {
