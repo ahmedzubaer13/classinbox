@@ -5,6 +5,8 @@ export type ClassSession = {
   is_active: boolean;
   created_at: string;
   closed_at: string | null;
+  deadline_at?: string | null;
+  share_token: string;
   last_activity_at?: string;
   cleanup_started_at?: string | null;
 };

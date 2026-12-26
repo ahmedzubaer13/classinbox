@@ -23,13 +23,17 @@ export async function POST(request: NextRequest) {
 
   const db = supabaseAdmin();
   const { data: session, error: sessionError } = await db.from("sessions")
-    .select("id,is_active,last_activity_at,cleanup_started_at")
+    .select("id,is_active,last_activity_at,cleanup_started_at,deadline_at")
     .eq("public_token", token).maybeSingle();
 
   if (sessionError || !session) return NextResponse.json({ error: "This session link is invalid." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   if (!session.is_active || session.cleanup_started_at ||
       new Date(session.last_activity_at).getTime() <= Date.now() - 30 * 60_000) {
     return NextResponse.json({ error: "This session has expired or is closed." }, { status: 410, headers: { "Cache-Control": "no-store" } });
+  }
+
+  if (session.deadline_at && new Date(session.deadline_at).getTime() <= Date.now()) {
+    return NextResponse.json({ error: "The deadline for this session has passed." }, { status: 410, headers: { "Cache-Control": "no-store" } });
   }
 
   const path = `${session.id}/${randomUUID()}-${name}`;

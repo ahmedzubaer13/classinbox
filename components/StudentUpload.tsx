@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as tus from "tus-js-client";
 import { CheckCircle2, File, Inbox, UploadCloud, AlertCircle } from "lucide-react";
+import Deadline from "@/components/Deadline";
 import { formatBytes } from "@/lib/types";
 
 type UploadItem = { id: string; file: File; progress: number; status: "queued" | "uploading" | "done" | "error"; error?: string; uploadPath?: string; storageUploaded?: boolean };
@@ -243,6 +244,8 @@ export default function StudentUpload({ token }: { token: string }) {
   const [message, setMessage] = useState("");
   const [sessionTitle, setSessionTitle] = useState("ClassInbox submission");
   const [closed, setClosed] = useState(false);
+  const [deadline, setDeadline] = useState<string | null>(null);
+  const [maxFileMb, setMaxFileMb] = useState(50);
   const inputRef = useRef<HTMLInputElement>(null);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -257,6 +260,8 @@ export default function StudentUpload({ token }: { token: string }) {
         setSessionTitle(data.title);
         setMaxFilesAllowed(data.maxFiles || 10);
         setClosed(!data.isActive);
+        setDeadline(data.deadline);
+        setMaxFileMb(data.maxFileMb || 50);
       })
       .catch(() => { if (!cancelled) { setClosed(true); setMessage("Could not verify this session. Check your connection."); } });
     return () => { cancelled = true; };
@@ -434,13 +439,14 @@ export default function StudentUpload({ token }: { token: string }) {
         <span className="eyebrow">CLASSROOM SUBMISSION</span>
         <h1>{sessionTitle}</h1>
         <p>Enter your details, choose your files, and submit them to your teacher. Keep this page open until uploads finish.</p>
+        <Deadline at={deadline}/>
         {closed ? <div className="empty"><AlertCircle size={26}/><p>This session is closed and is no longer accepting submissions.</p></div> : <>
           <div className="field"><label htmlFor="student-name">YOUR NAME (OPTIONAL)</label><input id="student-name" value={studentName} onChange={(e) => setStudentName(e.target.value)} placeholder="Enter your name (optional)" disabled={busy}/></div>
           <div className="field"><label htmlFor="student-id">STUDENT ID (OPTIONAL)</label><input id="student-id" value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="Enter your student ID (optional)" disabled={busy}/></div>
           <div className="dropzone">
             <UploadCloud size={30} color="#71934f"/>
             <p style={{ fontWeight: 700, fontSize: 13, margin: "9px 0 5px" }}>Choose files to submit</p>
-            <p className="small muted">Select up to {maxFilesAllowed} files. Maximum 50 MB per file. Name and ID are optional.</p>
+            <p className="small muted">Select up to {maxFilesAllowed} files. Maximum {maxFileMb} MB per file. Name and ID are optional.</p>
             <input ref={inputRef} type="file" multiple onChange={(e) => addFiles(e.target.files)} disabled={busy}/>
           </div>
           {items.length > 0 && <div style={{ margin: "18px 0" }}>

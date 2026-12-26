@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Readable } from "node:stream";
+import type { ReadableStream as NodeStream } from "node:stream/web";
 import archiver from "archiver";
 import { readCreatorSecret, ownerHashForSession } from "@/lib/auth";
 import { supabaseAdmin, bucketName } from "@/lib/supabase-admin";
@@ -52,9 +54,12 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
         const { data: signed, error: signedError } = await db.storage.from(bucketName()).createSignedUrl(item.storage_path, 120);
         if (signedError || !signed) throw new Error(signedError?.message || "Could not sign file.");
         const response = await fetch(signed.signedUrl);
-        if (!response.ok) throw new Error(`Could not fetch ${item.original_filename}`);
+        if (!response.ok || !response.body) throw new Error(`Could not fetch ${item.original_filename}`);
         const folder = `${item.student_id || "no_id"}_${item.student_name || "no_name"}`.replace(/[^a-z0-9_-]+/gi, "_").slice(0, 100);
-        archive.append(Buffer.from(await response.arrayBuffer()), { name: `${folder}/${item.original_filename}` });
+        // Stream one file at a time so large files are not held in memory.
+        const added = new Promise((resolve) => archive.once("entry", resolve));
+        archive.append(Readable.fromWeb(response.body as unknown as NodeStream), { name: `${folder}/${item.original_filename}` });
+        await added;
       }
       await archive.finalize();
     } catch (err) {
